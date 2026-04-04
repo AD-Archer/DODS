@@ -1,89 +1,285 @@
 <script lang="ts">
-  import {
-    cliCards,
-    inputPlans,
-    outputPlans,
-    timewarriorSetup,
-    type InputKind,
-    type OutputKind
-  } from '../content'
+  import { inputPlans, outputPlans, type InputKind, type OutputKind } from '../content'
+  import { automationStep, finalizeSteps, ingestSteps, setupStep, type RunbookStep } from '../runbook/commands'
   import SectionIntro from './SectionIntro.svelte'
   import SurfaceSection from './SurfaceSection.svelte'
-  import TerminalCard from './TerminalCard.svelte'
+  import CommandStep from './CommandStep.svelte'
 
   export let selectedInput: InputKind = 'none'
   export let selectedOutput: OutputKind = 'usb'
-  export let showAdvanced = false
+
+  type OperatorTip = {
+    id: string
+    title: string
+    body: string
+  }
+
+  const operatorTips: OperatorTip[] = [
+    {
+      id: 'nano',
+      title: 'Using nano quickly',
+      body:
+        'In nano, press Ctrl+O to write changes, then Enter to confirm filename. Press Ctrl+X to exit. If prompted, press Y to save or N to discard.'
+    },
+    {
+      id: 'lsblk',
+      title: 'Confirm device identity before copy',
+      body:
+        'Use lsblk first to see labels and mountpoints, then blkid to confirm UUIDs. Always verify INPUT_UUID and OUTPUT_UUID are different before rsync.'
+    },
+    {
+      id: 'rsync',
+      title: 'Safe sync habits',
+      body:
+        'Always include trailing slashes intentionally. Source/ to Target/ copies folder contents. Without slash, behavior changes. Run once manually before automation.'
+    },
+    {
+      id: 'systemd',
+      title: 'What systemd and systemctl are',
+      body:
+        'systemd is Linux service orchestration. systemctl is the command tool for starting, stopping, enabling, and checking those services. In this project, the timer schedules your sync service and the service runs your script.'
+    },
+    {
+      id: 'systemctl',
+      title: 'Troubleshoot service + timer quickly',
+      body:
+        'Use systemctl --user status dods-auto-sync.timer and journalctl --user -u dods-auto-sync.service -n 50 to diagnose failures quickly.'
+    },
+    {
+      id: 'permissions',
+      title: 'When command permissions fail',
+      body:
+        'If a command errors with permission denied, check whether it needs sudo and whether the mountpoint exists. Keep mount and unmount operations explicit.'
+    }
+  ]
+
+  let trackStep = 1
+  let activeCommandId = setupStep.commands[0]?.id ?? ''
+  let selectedTip = operatorTips[0]
 
   $: activeInput = inputPlans[selectedInput]
   $: activeOutput = outputPlans[selectedOutput]
+  $: ingestStep = ingestSteps[selectedInput]
+  $: finalizeStep = finalizeSteps[selectedOutput]
 
-  function findHelp(tool: string) {
-    const normalized = tool.toLowerCase()
-    const match = cliCards.find((card) => card.command.toLowerCase().startsWith(normalized))
-    return match?.text ?? 'Use this command in your selected track as shown in the command block above.'
+  function tipForCommand(commandId: string): OperatorTip['id'] {
+    if (commandId.includes('lsblk') || commandId.includes('blkid') || commandId.includes('map-check')) return 'lsblk'
+    if (commandId.includes('edit-map') || commandId.includes('template') || commandId.includes('auto-env') || commandId.includes('auto-script')) return 'nano'
+    if (commandId.includes('service') || commandId.includes('timer')) return 'systemd'
+    if (commandId.includes('enable') || commandId.includes('verify')) return 'systemctl'
+    if (commandId.includes('sync') || commandId.includes('copy') || commandId.includes('stage-library')) return 'rsync'
+    return 'permissions'
   }
+
+  function setActiveCommand(commandId: string) {
+    activeCommandId = commandId
+    const explainer = document.getElementById(`explainer-${commandId}`)
+    if (explainer) {
+      explainer.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+    }
+  }
+
+  let activeStep: RunbookStep = setupStep
+  $: {
+    if (trackStep === 1) {
+      activeStep = setupStep
+    } else if (trackStep === 2) {
+      activeStep = ingestStep
+    } else if (trackStep === 3) {
+      activeStep = finalizeStep
+    } else {
+      activeStep = automationStep
+    }
+  }
+  $: if (!activeStep.commands.some((command) => command.id === activeCommandId)) {
+    activeCommandId = activeStep.commands[0]?.id ?? ''
+  }
+  $: selectedTip = operatorTips.find((tip) => tip.id === tipForCommand(activeCommandId)) ?? operatorTips[0]
 </script>
 
 <SurfaceSection className="p-6 sm:p-8">
   <SectionIntro
     eyebrow="Runbook"
     title="Execute this sequence for your chosen track."
-    copy="This is the shortest reliable path to ship. Finish these three steps first; advanced notes stay hidden unless enabled."
+    copy="UUID safety checks and command explainers are always on. Follow these four steps and finish with automation."
   />
 
   <div class="grid gap-5 lg:grid-cols-[minmax(290px,0.95fr)_minmax(360px,1.05fr)]">
-    <div class="grid gap-4">
-      <article class="rounded-2xl border border-zinc-400/20 bg-zinc-900/55 p-5">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Step 1</p>
-        <h3 class="mt-2 text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif]">Prepare workspace and destination</h3>
-        <p class="mt-2 text-sm leading-6 text-zinc-300">
-          Create `~/dods`, verify device visibility, and mount only when needed. Avoid skipping this because most ingest failures happen here.
-        </p>
-      </article>
+    <div class="grid gap-4 fade-in">
+      {#if trackStep === 1}
+        <article class="p-2 fade-in">
+          <h3 class="text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif] mb-2 uppercase tracking-wide text-[#E50914]">
+            {setupStep.title}
+          </h3>
+          <p class="text-sm leading-6 text-zinc-300 mb-4">{setupStep.summary}</p>
+          <CommandStep
+            commands={setupStep.commands}
+            description="Create workspace and lock in INPUT/OUTPUT UUIDs before ingest"
+            stepNumber={1}
+            onExplain={setActiveCommand}
+          />
+          <div class="mt-6 flex justify-end">
+            <button
+              type="button"
+              on:click={() => (trackStep = 2)}
+              class="px-5 py-2.5 bg-zinc-100 text-zinc-900 text-sm font-semibold rounded-lg hover:bg-white transition shadow-sm"
+            >
+              Continue to Ingest
+            </button>
+          </div>
+        </article>
+      {/if}
 
-      <article class="rounded-2xl border border-zinc-400/20 bg-zinc-900/55 p-5">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Step 2</p>
-        <h3 class="mt-2 text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif]">Run ingest for {activeInput.title}</h3>
-        <p class="mt-2 text-sm leading-6 text-zinc-300">{activeInput.workflow}</p>
-      </article>
+      {#if trackStep === 2}
+        <article class="p-2 fade-in">
+          <h3 class="text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif] mb-2 uppercase tracking-wide text-[#E50914]">
+            {ingestStep.title}
+          </h3>
+          <p class="text-sm leading-6 text-zinc-300 mb-4">{ingestStep.summary}</p>
+          <CommandStep
+            commands={ingestStep.commands}
+            description="Run the ingest path for your selected input"
+            stepNumber={2}
+            onExplain={setActiveCommand}
+          />
+          <div class="mt-6 flex justify-between">
+            <button
+              type="button"
+              on:click={() => (trackStep = 1)}
+              class="px-4 py-2 text-zinc-400 hover:text-zinc-200 transition text-sm"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              on:click={() => (trackStep = 3)}
+              class="px-5 py-2.5 bg-[#E50914] text-white text-sm font-semibold rounded-lg hover:bg-[#E50914]/90 transition shadow-sm"
+            >
+              Continue to Manual Finalize
+            </button>
+          </div>
+        </article>
+      {/if}
 
-      <article class="rounded-2xl border border-zinc-400/20 bg-zinc-900/55 p-5">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Step 3</p>
-        <h3 class="mt-2 text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif]">Finalize output to {activeOutput.title}</h3>
-        <p class="mt-2 text-sm leading-6 text-zinc-300">{activeOutput.workflow}</p>
-        <p class="mt-2 text-sm leading-6 text-zinc-400">{activeOutput.formatAdvice}</p>
-      </article>
+      {#if trackStep === 3}
+        <article class="p-2 fade-in">
+          <h3 class="text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif] mb-2 uppercase tracking-wide text-[#E50914]">
+            {finalizeStep.title}
+          </h3>
+          <p class="text-sm leading-6 text-zinc-300 mb-2">{finalizeStep.summary}</p>
+          <p class="text-sm leading-6 text-zinc-400 mb-4">{activeOutput.formatAdvice}</p>
+          <CommandStep
+            commands={finalizeStep.commands}
+            description="Verify output UUID, then export safely"
+            stepNumber={3}
+            onExplain={setActiveCommand}
+          />
+          <div class="mt-6 flex justify-between">
+            <button
+              type="button"
+              on:click={() => (trackStep = 2)}
+              class="px-4 py-2 text-zinc-400 hover:text-zinc-200 transition text-sm"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              on:click={() => (trackStep = 4)}
+              class="px-5 py-2.5 bg-[#E50914] text-white text-sm font-semibold rounded-lg hover:bg-[#E50914]/90 transition shadow-sm"
+            >
+              Continue to Automation
+            </button>
+          </div>
+        </article>
+      {/if}
+
+      {#if trackStep === 4}
+        <article class="p-2 fade-in">
+          <h3 class="text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif] mb-2 uppercase tracking-wide text-[#E50914]">
+            {automationStep.title}
+          </h3>
+          <p class="text-sm leading-6 text-zinc-300 mb-4">{automationStep.summary}</p>
+          <CommandStep
+            commands={automationStep.commands}
+            description="Set up a script + timer so syncing keeps running automatically"
+            stepNumber={4}
+            onExplain={setActiveCommand}
+          />
+          <div class="mt-6 flex justify-start">
+            <button
+              type="button"
+              on:click={() => (trackStep = 3)}
+              class="px-4 py-2 text-zinc-400 hover:text-zinc-200 transition text-sm"
+            >
+              Back
+            </button>
+          </div>
+        </article>
+      {/if}
     </div>
 
-    <aside class="grid gap-4">
-      {#if showAdvanced}
-        <div class="rounded-2xl border border-zinc-400/20 bg-zinc-950/55 p-5">
-          <h3 class="text-lg font-semibold text-zinc-100">Command explainers</h3>
-          <div class="mt-3 grid gap-3">
-            {#each activeInput.tools as tool}
-              <article class="rounded-xl border border-zinc-500/25 bg-zinc-900/60 p-4">
-                <code class="text-xs text-zinc-200">{tool}</code>
-                <p class="mt-2 text-sm leading-6 text-zinc-300">{findHelp(tool)}</p>
-              </article>
-            {/each}
-          </div>
-        </div>
+    <aside class="grid gap-4 fade-in" style="animation-delay: 0.1s">
+      <div class="rounded-2xl border border-zinc-400/20 bg-zinc-950/55 p-5">
+        <h3 class="text-lg font-semibold text-zinc-100">Selected Route</h3>
+        <p class="mt-2 text-sm text-zinc-300">{activeInput.title} to {activeOutput.title}</p>
+        <p class="mt-3 text-sm leading-6 text-zinc-400">{activeInput.summary}</p>
+      </div>
 
-        <TerminalCard
-          title="Optional: Timewarrior"
-          subtitle="Track workshop effort by phase"
-          code={timewarriorSetup}
-          compact={true}
-        />
-      {:else}
-        <div class="rounded-2xl border border-zinc-400/20 bg-zinc-950/55 p-5">
-          <h3 class="text-lg font-semibold text-zinc-100">Focus mode is on</h3>
-          <p class="mt-2 text-sm leading-6 text-zinc-300">
-            Advanced notes are hidden. Toggle "Show advanced context" above if you want command-by-command explainers and time tracking helpers.
-          </p>
+      <div class="rounded-2xl border border-[#E50914]/35 bg-[#E50914]/10 p-5">
+        <h3 class="text-lg font-semibold text-zinc-100">End Goal: Hands-Off Pipeline</h3>
+        <p class="mt-2 text-sm leading-6 text-zinc-200">
+          Step 3 proves your path manually once. Step 4 turns it into an automated system that runs on a timer and syncs by UUID.
+        </p>
+      </div>
+
+      {#if activeOutput.warning}
+        <div class="rounded-xl border border-zinc-300/35 bg-zinc-100/10 px-4 py-3 text-sm leading-6 text-zinc-200">
+          <strong class="text-zinc-100">Warning:</strong> {activeOutput.warning}
         </div>
       {/if}
+
+      <div class="rounded-2xl border border-zinc-400/20 bg-zinc-950/55 p-5">
+        <h3 class="text-lg font-semibold text-zinc-100">Operator Tips</h3>
+        <p class="mt-2 text-sm leading-6 text-zinc-400">Click `Explain` on a command to load the most relevant tip here.</p>
+
+        <article class="mt-4 rounded-xl border border-[#E50914]/55 bg-zinc-900/60 p-4">
+          <h4 class="text-sm font-semibold text-zinc-100">{selectedTip.title}</h4>
+          <p class="mt-2 text-sm leading-6 text-zinc-300">{selectedTip.body}</p>
+        </article>
+      </div>
     </aside>
   </div>
+
+  <section class="mt-8 rounded-2xl border border-zinc-400/20 bg-zinc-950/45 p-5 fade-in" style="animation-delay: 0.2s">
+    <h3 class="text-lg font-semibold text-zinc-100">Command explainers (always on)</h3>
+    <p class="mt-2 text-sm leading-6 text-zinc-400">Each command has a matching explanation card. Use the `Explain` button beside a command to jump here.</p>
+
+    <div class="mt-4 flex gap-4 overflow-x-auto pb-2">
+      {#each activeStep.commands as command, index}
+        <article
+          id={`explainer-${command.id}`}
+          class={`min-w-[260px] max-w-[320px] flex-shrink-0 rounded-xl border bg-zinc-900/60 p-4 transition-all duration-300 ${
+            activeCommandId === command.id
+              ? 'border-[#E50914]/80 ring-1 ring-[#E50914]/60'
+              : 'border-zinc-500/30'
+          }`}
+        >
+          <p class="text-[0.65rem] uppercase tracking-[0.14em] text-zinc-500">Command {index + 1}</p>
+          <code class="mt-2 block text-xs text-zinc-200 whitespace-pre-wrap break-words">{command.command}</code>
+          <p class="mt-3 text-sm leading-6 text-zinc-300">{command.explain}</p>
+        </article>
+      {/each}
+    </div>
+  </section>
 </SurfaceSection>
+
+<style>
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in {
+    opacity: 0;
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+</style>

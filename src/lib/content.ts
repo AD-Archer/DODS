@@ -19,7 +19,6 @@ export type IngestPlan = {
   tools: string[]
   workflow: string
   outputGoal: string
-  commands: string
 }
 
 export type OutputPlan = {
@@ -148,14 +147,7 @@ export const inputPlans: Record<InputKind, IngestPlan> = {
     workflow:
       'Inspect the device, mount it to a predictable path, copy the files into ~/dods/incoming, and normalize the folder names before export.',
     outputGoal:
-      'Best for students who already have videos or music on a drive and want to focus on Linux device management plus automation.',
-    commands: String.raw`# Debian/Ubuntu-style example
-mkdir -p ~/dods/{incoming,library,export,logs}
-lsblk -f
-sudo mkdir -p /mnt/source-media
-sudo mount /dev/sdX1 /mnt/source-media
-rsync -avh /mnt/source-media/ ~/dods/incoming/
-sudo umount /mnt/source-media`
+      'Best for students who already have videos or music on a drive and want to focus on Linux device management plus automation.'
   },
   dvd: {
     title: 'DVD ripping path',
@@ -165,12 +157,7 @@ sudo umount /mnt/source-media`
     workflow:
       'Confirm the optical drive, rip the disc into ~/dods/incoming/dvd, then rename and sort the results into a stable movie or show library.',
     outputGoal:
-      'Best when the goal is video playback and the class wants the feel of a tiny self-hosted movie server.',
-    commands: String.raw`# Install MakeMKV using your distro or vendor package first
-mkdir -p ~/dods/{incoming/dvd,library/movies,export,logs}
-lsblk
-makemkvcon mkv disc:0 all ~/dods/incoming/dvd
-find ~/dods/incoming/dvd -type f -name '*.mkv'`
+      'Best when the goal is video playback and the class wants the feel of a tiny self-hosted movie server.'
   },
   cd: {
     title: 'CD ripping path',
@@ -180,12 +167,7 @@ find ~/dods/incoming/dvd -type f -name '*.mkv'`
     workflow:
       'Rip to lossless files first, check the album folder, then copy the cleaned library into your export target with readable filenames and tags.',
     outputGoal:
-      'This path is the friendliest option for a DAP or offline music workflow because it ends in plain files, not a streaming dependency.',
-    commands: String.raw`sudo apt update
-sudo apt install abcde cdparanoia flac eject
-mkdir -p ~/dods/{incoming/music,library/music,export,logs}
-abcde -o flac -d /dev/cdrom
-eject /dev/cdrom`
+      'This path is the friendliest option for a DAP or offline music workflow because it ends in plain files, not a streaming dependency.'
   },
   bluray: {
     title: 'Blu-ray ripping path',
@@ -195,12 +177,7 @@ eject /dev/cdrom`
     workflow:
       'Rip first, inspect file sizes, then move only the titles you want into the final library so the export step stays manageable.',
     outputGoal:
-      'Good for advanced students who want the full automation story and are comfortable with bigger media files.',
-    commands: String.raw`# Install MakeMKV using your distro or vendor package first
-mkdir -p ~/dods/{incoming/bluray,library/movies,export,logs}
-lsblk -f
-makemkvcon mkv disc:0 all ~/dods/incoming/bluray
-ffprobe ~/dods/incoming/bluray/*.mkv | head`
+      'Good for advanced students who want the full automation story and are comfortable with bigger media files.'
   },
   none: {
     title: 'No disc? Use yt-dlp',
@@ -210,13 +187,7 @@ ffprobe ~/dods/incoming/bluray/*.mkv | head`
     workflow:
       'Download into ~/dods/incoming, sort by channel or playlist, then export the cleaned files to a USB drive or local directory.',
     outputGoal:
-      'This keeps the workshop inclusive: the same automation pipeline, just with URLs instead of physical media.',
-    commands: String.raw`sudo apt update
-sudo apt install yt-dlp ffmpeg
-mkdir -p ~/dods/{incoming,library,export,logs}
-yt-dlp -f "bv*+ba/b" --merge-output-format mp4 \
-  -o "~/dods/incoming/%(uploader)s/%(title)s.%(ext)s" \
-  "https://example.com/watch?v=..."`
+      'This keeps the workshop inclusive: the same automation pipeline, just with URLs instead of physical media.'
   }
 }
 

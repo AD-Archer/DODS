@@ -35,57 +35,67 @@
   function triggerDemoWarning() {
     showDemoModal = true;
   }
+
+  function closeDemoModal() {
+    showDemoModal = false;
+  }
 </script>
 
 {#if showDemoModal}
-<div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity" on:click={() => showDemoModal = false}>
-  <div class="bg-[#141414] border border-zinc-800 p-8 flex flex-col items-center max-w-sm text-center rounded drop-shadow-2xl" on:click|stopPropagation>
+<div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity">
+  <button
+    type="button"
+    class="absolute inset-0"
+    aria-label="Close demo modal"
+    on:click={closeDemoModal}
+  ></button>
+  <div class="relative z-10 bg-[#141414] border border-zinc-800 p-8 flex flex-col items-center max-w-sm text-center rounded drop-shadow-2xl">
     <div class="w-16 h-16 rounded-full bg-[#E50914]/20 flex items-center justify-center text-[#E50914] mb-4">
       <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
     </div>
     <h3 class="text-xl font-bold text-white mb-2">This is a Demo</h3>
-    <p class="text-zinc-400 text-sm mb-6">DODS is a real workshop, but this Netflix-style interface is purely a showcase. Click "Continue" to start the actual setup.</p>
-    <button on:click={() => showDemoModal = false} class="w-full bg-white text-black font-bold py-3 rounded hover:bg-zinc-200 transition">Understood</button>
+    <p class="text-zinc-400 text-sm mb-6">DODS is a real workshop, but this Netflix-style interface is purely a showcase. Click "Start Workshop" to start the actual setup.</p>
+    <button on:click={closeDemoModal} class="w-full bg-white text-black font-bold py-3 rounded hover:bg-zinc-200 transition">Understood</button>
   </div>
 </div>
 {/if}
 
 <div class="font-sans antialiased text-white min-h-screen bg-[#141414] overflow-x-hidden selection:bg-[#E50914] selection:text-white" style="font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;">
   
-  <nav class="fixed top-0 left-0 right-0 z-50 px-8 py-6 bg-gradient-to-b from-[#141414]/90 to-transparent flex justify-between items-center opacity-0 visible transition-opacity duration-1000" bind:this={elements[4]}>
-    <div class="text-[#E50914] font-black text-2xl tracking-tighter uppercase cursor-pointer" on:click={triggerDemoWarning}>DODS.</div>
+  <nav class="fixed top-0 left-0 right-0 z-50 px-4 py-4 md:px-8 md:py-6 bg-gradient-to-b from-[#141414]/90 to-transparent flex justify-between items-center opacity-0 visible transition-opacity duration-1000" bind:this={elements[4]}>
+    <button type="button" class="text-[#E50914] font-black text-xl md:text-2xl tracking-tighter uppercase cursor-pointer bg-transparent border-0 p-0" on:click={triggerDemoWarning}>DODS.</button>
     <div class="hidden md:flex gap-6 text-sm text-zinc-300 font-medium">
-      <span class="text-white font-bold cursor-pointer" on:click={triggerDemoWarning}>Home</span>
-      <span class="hover:text-white transition cursor-pointer" on:click={triggerDemoWarning}>Series</span>
-      <span class="hover:text-white transition cursor-pointer" on:click={triggerDemoWarning}>Films</span>
-      <span class="hover:text-white transition cursor-pointer" on:click={triggerDemoWarning}>My List</span>
+      <button type="button" class="text-white font-bold cursor-pointer bg-transparent border-0 p-0" on:click={triggerDemoWarning}>Home</button>
+      <button type="button" class="hover:text-white transition cursor-pointer bg-transparent border-0 p-0" on:click={triggerDemoWarning}>Series</button>
+      <button type="button" class="hover:text-white transition cursor-pointer bg-transparent border-0 p-0" on:click={triggerDemoWarning}>Films</button>
+      <button type="button" class="hover:text-white transition cursor-pointer bg-transparent border-0 p-0" on:click={triggerDemoWarning}>My List</button>
     </div>
-    <div class="w-8 h-8 rounded bg-zinc-800 border border-zinc-700 cursor-pointer overflow-hidden" on:click={triggerDemoWarning}>
+    <button type="button" class="w-8 h-8 rounded bg-zinc-800 border border-zinc-700 cursor-pointer overflow-hidden p-0" on:click={triggerDemoWarning} aria-label="Open demo warning">
       <img src={archerImage} alt="Profile" class="w-full h-full object-cover">
-    </div>
+    </button>
   </nav>
 
   <!-- Section 1: Cinematic Hero -->
-  <section bind:this={elements[0]} class="relative min-h-[95vh] flex flex-col justify-end pb-24 px-8 md:px-16 reveal">
+  <section bind:this={elements[0]} class="relative min-h-[95vh] flex flex-col justify-end pt-28 pb-20 px-6 md:px-16 reveal">
     <div class="absolute inset-0 z-0 overflow-hidden">
       <div class="absolute inset-0 bg-gradient-to-b from-[#141414]/80 via-transparent to-[#141414] z-10 block"></div>
-      <div class="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/70 to-transparent z-10 w-full md:w-3/4"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/80 to-transparent z-10 w-full md:w-3/4"></div>
       <img src="https://images.unsplash.com/photo-1593784991095-a205069470b6?q=80&w=2000&auto=format&fit=crop" class="absolute right-0 top-0 w-full h-full object-cover opacity-60 mix-blend-luminosity scale-105" alt="Cinematic background">
       <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(229,9,20,0.15),transparent_50%)] z-10 mix-blend-screen"></div>
     </div>
 
     <div class="relative z-20 max-w-4xl">
-      <div class="flex items-center gap-3 mb-6">
-        <span class="bg-[#E50914] text-white font-black px-2 py-0.5 text-xs tracking-widest rounded-sm">N</span>
-        <span class="text-zinc-400 text-sm tracking-widest uppercase font-bold letter-spacing-2">DODS Original Series</span>
+      <div class="flex items-center gap-3 mb-4 md:mb-6 mt-auto">
+        <span class="bg-[#E50914] text-white font-black px-2 py-0.5 text-[10px] md:text-xs tracking-widest rounded-sm">N</span>
+        <span class="text-zinc-400 text-xs md:text-sm tracking-widest uppercase font-bold letter-spacing-2">DODS Original Series</span>
       </div>
       
-      <h1 class="text-6xl md:text-8xl font-black tracking-tighter leading-[1] mb-6 uppercase drop-shadow-2xl">
+      <h1 class="text-5xl sm:text-6xl md:text-8xl font-black tracking-tighter leading-[1.05] mb-4 md:mb-6 uppercase drop-shadow-2xl">
         Build Your Own
         <span class="block text-transparent bg-clip-text bg-gradient-to-b from-white to-zinc-500">Streaming Empire.</span>
       </h1>
       
-      <div class="flex items-center gap-4 mb-6 text-zinc-400 font-bold text-sm">
+      <div class="flex items-center flex-wrap gap-2 md:gap-4 mb-6 text-zinc-400 font-bold text-xs md:text-sm">
         <span class="text-green-500">98% Match</span>
         <span class="border border-zinc-600 px-1.5 py-0.5 rounded text-xs opacity-80">TV-MA</span>
         <span>2026</span>
@@ -93,21 +103,21 @@
         <span class="border border-zinc-600 px-1 rounded text-xs opacity-80">HD</span>
       </div>
 
-      <p class="text-xl md:text-2xl text-zinc-100 font-medium max-w-2xl leading-snug mb-10 drop-shadow-lg">
+      <p class="text-lg md:text-2xl text-zinc-100 font-medium max-w-2xl leading-snug mb-10 drop-shadow-lg">
         Stop paying monthly for access. Learn to rip, encode, and serve your own Netflix and Spotify copies from hardware you own. Let's make it permanent.
       </p>
       
-      <div class="flex flex-wrap gap-4">
+      <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
         <button 
           on:click={scrollMoreInfo}
-          class="flex items-center justify-center gap-2 bg-white text-black px-8 py-3 rounded text-lg font-bold hover:bg-zinc-200 transition-colors sm:w-auto min-w-[160px]"
+          class="flex items-center justify-center gap-2 bg-white text-black px-8 py-3 rounded text-lg font-bold hover:bg-zinc-200 transition-colors w-full sm:w-auto min-w-[160px]"
         >
           <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
           Continue
         </button>
         <button 
           on:click={scrollMoreInfo}
-          class="flex items-center justify-center gap-2 bg-[#6d6d6eb3] text-white px-8 py-3 rounded text-lg font-bold hover:bg-[#6d6d6e] transition-colors sm:w-auto min-w-[160px]"
+          class="flex items-center justify-center gap-2 bg-[#6d6d6eb3] text-white px-8 py-3 rounded text-lg font-bold hover:bg-[#6d6d6e] transition-colors w-full sm:w-auto min-w-[160px]"
         >
           <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
           More Info
