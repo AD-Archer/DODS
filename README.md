@@ -1,47 +1,59 @@
-# Svelte + TS + Vite
+# DODS - Media Pipeline Runbook
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+![DODS Interface](https://dods.adarcher.app/dods.webp)
 
-## Recommended IDE Setup
+DODS is an interactive, step-by-step runbook built to help users seamlessly set up, automate, and serve personal media pipelines using foundational Linux CLI tools.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+Whether you are ripping physical media or archiving digital content, DODS generates tailored copy-paste commands to build a robust, hands-off media architecture.
 
-## Need an official Svelte framework?
+## Features
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+- **Modular Ingest Tracks:** Dynamically generated CLI instructions for ingesting from multiple sources:
+  - Mounted Drives (`rsync`)
+  - DVDs & Blu-rays (`makemkv`, `ffmpeg`)
+  - CDs (`abcde`, `flac`)
+  - Digital URLs & Playlists (`yt-dlp`)
+- **Flexible Export Targets:**
+  - Air-gapped USB syncing
+  - Local Directories
+  - Transcoding for Smartphones
+  - DAP-friendly syncing
+- **Automation Pipeline:** Automatically check for mounted media and download missing podcast/playlist files via RSS feeds using `systemd` timers and custom bash scripts.
+- **Self-Hosted Media Server:** Auto-generates Docker Compose configurations to spin up a **Jellyfin** media server customized exactly to your library directories.
+- **Remote Access:** Built-in guidance for installing **Tailscale** to securely access your Jellyfin server on-the-go.
 
-## Technical considerations
+## Tech Stack
 
-**Why use this over SvelteKit?**
+This project is a static frontend application built with:
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+- **Svelte 4**
+- **Vite**
+- **TypeScript**
+- **TailwindCSS**
 
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+## Getting Started
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+To run the DODS interface locally for development:
 
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
+1. **Install dependencies:**
 
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
+   ```bash
+   pnpm install
+   ```
 
-**Why include `.vscode/extensions.json`?**
+2. **Start the development server:**
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+   ```bash
+   pnpm run dev
+   ```
 
-**Why enable `allowJs` in the TS template?**
+3. **Build for production:**
+   ```bash
+   pnpm run build
+   ```
 
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
+## Project Structure
 
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
-```
+- `src/lib/runbook/commands.ts` - The core engine of DODS. Contains the parameterized CLI commands, tool mappings, and explanatory texts for every step of the matrix.
+- `src/lib/components/` - Interactive UI tools (planners, terminal output cards, stack notes) allowing users to select their track and review generated runbooks.
+- `src/lib/content.ts` - Content definitions for the various workflow tracks.
