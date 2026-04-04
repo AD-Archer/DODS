@@ -7,8 +7,8 @@
 </script>
 
 <SurfaceSection id="automation" className="p-6 sm:p-8">
-  <div class="grid gap-5 lg:grid-cols-[minmax(280px,0.9fr)_minmax(320px,1.1fr)]">
-    <div>
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(320px,1.1fr)]">
+    <div class="min-w-0">
       <SectionIntro
         eyebrow="Automation sketch"
         title="Show the idea, then let students wire it up."

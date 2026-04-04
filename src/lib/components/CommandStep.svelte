@@ -32,7 +32,7 @@
 
 </script>
 
-<div class="rounded-xl border border-zinc-700/50 bg-zinc-900/80 overflow-hidden mb-6 transition-all hover:border-zinc-500/50 shadow-lg">
+<div class="rounded-xl border border-zinc-700/50 bg-zinc-900/80 overflow-hidden mb-6 transition-all hover:border-zinc-500/50 shadow-lg w-full">
   {#if description}
     <div class="px-5 py-4 border-b border-zinc-800 bg-zinc-950/40 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -57,7 +57,7 @@
     {#each commands as item}
       <div class="rounded-lg border border-zinc-700/60 bg-zinc-950/50 p-4">
         <div class="max-h-52 overflow-y-auto pr-1">
-          <pre class="text-sm text-zinc-200 whitespace-pre-wrap break-words"><code>{item.command}</code></pre>
+          <pre class="text-sm text-zinc-200 whitespace-pre-wrap break-all"><code>{item.command}</code></pre>
         </div>
         <div class="mt-3 flex gap-2">
           <button

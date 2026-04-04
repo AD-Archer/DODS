@@ -5,7 +5,7 @@
   import TrackSetupSection from './lib/components/TrackSetupSection.svelte'
 
   let selectedInput: InputKind = 'none'
-  let selectedOutput: OutputKind = 'usb'
+  let selectedOutput: OutputKind = 'directory'
   let hasStarted = false
   let plannerStep = 1
 </script>

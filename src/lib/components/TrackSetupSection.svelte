@@ -1,12 +1,12 @@
 <script lang="ts">
   import { inputPlans, outputPlans, type InputKind, type OutputKind } from '../content'
-  import { automationStep, finalizeSteps, ingestSteps, setupStep, type RunbookStep } from '../runbook/commands'
+  import { automationStep, finalizeSteps, ingestSteps, setupStep, setupStepNoMedia, type RunbookStep } from '../runbook/commands'
   import SectionIntro from './SectionIntro.svelte'
   import SurfaceSection from './SurfaceSection.svelte'
   import CommandStep from './CommandStep.svelte'
 
   export let selectedInput: InputKind = 'none'
-  export let selectedOutput: OutputKind = 'usb'
+  export let selectedOutput: OutputKind = 'directory'
 
   type OperatorTip = {
     id: string
@@ -34,6 +34,18 @@
         'Always include trailing slashes intentionally. Source/ to Target/ copies folder contents. Without slash, behavior changes. Run once manually before automation.'
     },
     {
+      id: 'ytdlp',
+      title: 'yt-dlp config (MP4 vs MP3)',
+      body:
+        'Your ~/.config/yt-dlp/config sets default quality and output paths. For pure audio, bypass it temporarily with -x --audio-format mp3. Use --yes-playlist for lists.'
+    },
+    {
+      id: 'rss',
+      title: 'Playlist RSS automation model',
+      body:
+        'RSS feed URLs are polled by timers. New items are extracted and downloaded once, while --download-archive prevents duplicates.'
+    },
+    {
       id: 'systemd',
       title: 'What systemd and systemctl are',
       body:
@@ -43,7 +55,7 @@
       id: 'systemctl',
       title: 'Troubleshoot service + timer quickly',
       body:
-        'Use systemctl --user status dods-auto-sync.timer and journalctl --user -u dods-auto-sync.service -n 50 to diagnose failures quickly.'
+        'Use systemctl --user status dods-rss-daily.timer dods-rss-output.timer and journalctl --user -u dods-rss-daily.service -n 50 to diagnose failures quickly.'
     },
     {
       id: 'permissions',
@@ -61,12 +73,16 @@
   $: activeOutput = outputPlans[selectedOutput]
   $: ingestStep = ingestSteps[selectedInput]
   $: finalizeStep = finalizeSteps[selectedOutput]
+  $: currentSetupStep = selectedInput === 'none' ? setupStepNoMedia : setupStep
 
   function tipForCommand(commandId: string): OperatorTip['id'] {
+    if (commandId.includes('systemd')) return 'systemd'
+    if (commandId.includes('systemctl')) return 'systemctl'
+    if (commandId.includes('rss')) return 'rss'
+    if (commandId.includes('output-map')) return 'lsblk'
+    if (commandId.startsWith('none-')) return 'ytdlp'
     if (commandId.includes('lsblk') || commandId.includes('blkid') || commandId.includes('map-check')) return 'lsblk'
     if (commandId.includes('edit-map') || commandId.includes('template') || commandId.includes('auto-env') || commandId.includes('auto-script')) return 'nano'
-    if (commandId.includes('service') || commandId.includes('timer')) return 'systemd'
-    if (commandId.includes('enable') || commandId.includes('verify')) return 'systemctl'
     if (commandId.includes('sync') || commandId.includes('copy') || commandId.includes('stage-library')) return 'rsync'
     return 'permissions'
   }
@@ -82,7 +98,7 @@
   let activeStep: RunbookStep = setupStep
   $: {
     if (trackStep === 1) {
-      activeStep = setupStep
+      activeStep = currentSetupStep
     } else if (trackStep === 2) {
       activeStep = ingestStep
     } else if (trackStep === 3) {
@@ -104,17 +120,19 @@
     copy="UUID safety checks and command explainers are always on. Follow these four steps and finish with automation."
   />
 
-  <div class="grid gap-5 lg:grid-cols-[minmax(290px,0.95fr)_minmax(360px,1.05fr)]">
-    <div class="grid gap-4 fade-in">
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(300px,1.05fr)]">
+    <div class="grid gap-4 fade-in min-w-0">
       {#if trackStep === 1}
         <article class="p-2 fade-in">
           <h3 class="text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif] mb-2 uppercase tracking-wide text-[#E50914]">
-            {setupStep.title}
+            {currentSetupStep.title}
           </h3>
-          <p class="text-sm leading-6 text-zinc-300 mb-4">{setupStep.summary}</p>
+          <p class="text-sm leading-6 text-zinc-300 mb-4">{currentSetupStep.summary}</p>
           <CommandStep
-            commands={setupStep.commands}
-            description="Create workspace and lock in INPUT/OUTPUT UUIDs before ingest"
+            commands={currentSetupStep.commands}
+            description={selectedInput === 'none'
+              ? 'Prepare yt-dlp workspace and format profile'
+              : 'Create workspace and lock in INPUT/OUTPUT UUIDs before ingest'}
             stepNumber={1}
             onExplain={setActiveCommand}
           />
@@ -194,7 +212,7 @@
       {/if}
 
       {#if trackStep === 4}
-        <article class="p-2 fade-in">
+        <article class="p-2 fade-in min-w-0">
           <h3 class="text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif] mb-2 uppercase tracking-wide text-[#E50914]">
             {automationStep.title}
           </h3>
@@ -218,7 +236,7 @@
       {/if}
     </div>
 
-    <aside class="grid gap-4 fade-in" style="animation-delay: 0.1s">
+    <aside class="grid gap-4 fade-in min-w-0 h-fit" style="animation-delay: 0.1s">
       <div class="rounded-2xl border border-zinc-400/20 bg-zinc-950/55 p-5">
         <h3 class="text-lg font-semibold text-zinc-100">Selected Route</h3>
         <p class="mt-2 text-sm text-zinc-300">{activeInput.title} to {activeOutput.title}</p>

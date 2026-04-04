@@ -15,7 +15,7 @@
   import TerminalCard from './TerminalCard.svelte'
 
   export let selectedInput: InputKind = 'none'
-  export let selectedOutput: OutputKind = 'usb'
+  export let selectedOutput: OutputKind = 'directory'
   export let step = 1
 
   let activeInput: IngestPlan = inputPlans[selectedInput]
