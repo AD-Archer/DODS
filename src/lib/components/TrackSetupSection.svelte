@@ -1,6 +1,6 @@
 <script lang="ts">
   import { inputPlans, outputPlans, type InputKind, type OutputKind } from '../content'
-  import { automationStep, finalizeSteps, ingestSteps, setupStep, setupStepNoMedia, type RunbookStep } from '../runbook/commands'
+  import { automationStep, finalizeSteps, ingestSteps, setupStep, setupStepNoMedia, jellyfinSteps, tailscaleStep, type RunbookStep } from '../runbook/commands'
   import SectionIntro from './SectionIntro.svelte'
   import SurfaceSection from './SurfaceSection.svelte'
   import CommandStep from './CommandStep.svelte'
@@ -74,6 +74,7 @@
   $: ingestStep = ingestSteps[selectedInput]
   $: finalizeStep = finalizeSteps[selectedOutput]
   $: currentSetupStep = selectedInput === 'none' ? setupStepNoMedia : setupStep
+  $: jellyfinStep = jellyfinSteps[selectedInput]
 
   function tipForCommand(commandId: string): OperatorTip['id'] {
     if (commandId.includes('systemd')) return 'systemd'
@@ -82,8 +83,9 @@
     if (commandId.includes('output-map')) return 'lsblk'
     if (commandId.startsWith('none-')) return 'ytdlp'
     if (commandId.includes('lsblk') || commandId.includes('blkid') || commandId.includes('map-check')) return 'lsblk'
-    if (commandId.includes('edit-map') || commandId.includes('template') || commandId.includes('auto-env') || commandId.includes('auto-script')) return 'nano'
+    if (commandId.includes('edit-map') || commandId.includes('template') || commandId.includes('auto-env') || commandId.includes('auto-script') || commandId.includes('compose')) return 'nano'
     if (commandId.includes('sync') || commandId.includes('copy') || commandId.includes('stage-library')) return 'rsync'
+    if (commandId.includes('tailscale')) return 'systemd' // Reuse systemd/general networking tip for simplicity or permissions
     return 'permissions'
   }
 
@@ -103,8 +105,12 @@
       activeStep = ingestStep
     } else if (trackStep === 3) {
       activeStep = finalizeStep
-    } else {
+    } else if (trackStep === 4) {
       activeStep = automationStep
+    } else if (trackStep === 5) {
+      activeStep = jellyfinStep
+    } else {
+      activeStep = tailscaleStep
     }
   }
   $: if (!activeStep.commands.some((command) => command.id === activeCommandId)) {
@@ -117,7 +123,7 @@
   <SectionIntro
     eyebrow="Runbook"
     title="Execute this sequence for your chosen track."
-    copy="UUID safety checks and command explainers are always on. Follow these four steps and finish with automation."
+    copy="UUID safety checks and command explainers are always on. Follow these steps and finish with automation and Jellyfin."
   />
 
   <div class="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(300px,1.05fr)]">
@@ -223,10 +229,72 @@
             stepNumber={4}
             onExplain={setActiveCommand}
           />
-          <div class="mt-6 flex justify-start">
+          <div class="mt-6 flex justify-between">
             <button
               type="button"
               on:click={() => (trackStep = 3)}
+              class="px-4 py-2 text-zinc-400 hover:text-zinc-200 transition text-sm"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              on:click={() => (trackStep = 5)}
+              class="px-5 py-2.5 bg-[#E50914] text-white text-sm font-semibold rounded-lg hover:bg-[#E50914]/90 transition shadow-sm"
+            >
+              Continue to Media Server
+            </button>
+          </div>
+        </article>
+      {/if}
+
+      {#if trackStep === 5}
+        <article class="p-2 fade-in min-w-0">
+          <h3 class="text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif] mb-2 uppercase tracking-wide text-[#E50914]">
+            {jellyfinStep.title}
+          </h3>
+          <p class="text-sm leading-6 text-zinc-300 mb-4">{jellyfinStep.summary}</p>
+          <CommandStep
+            commands={jellyfinStep.commands}
+            description="Install Docker, wire exactly to your library format, and start Jellyfin."
+            stepNumber={5}
+            onExplain={setActiveCommand}
+          />
+          <div class="mt-6 flex justify-between">
+            <button
+              type="button"
+              on:click={() => (trackStep = 4)}
+              class="px-4 py-2 text-zinc-400 hover:text-zinc-200 transition text-sm"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              on:click={() => (trackStep = 6)}
+              class="px-5 py-2.5 bg-[#E50914] text-white text-sm font-semibold rounded-lg hover:bg-[#E50914]/90 transition shadow-sm"
+            >
+              Continue to Remote Access
+            </button>
+          </div>
+        </article>
+      {/if}
+
+      {#if trackStep === 6}
+        <article class="p-2 fade-in min-w-0">
+          <h3 class="text-xl font-semibold text-zinc-100 [font-family:'Barlow_Condensed',_'IBM_Plex_Sans',sans-serif] mb-2 uppercase tracking-wide text-[#E50914]">
+            {tailscaleStep.title}
+          </h3>
+          <p class="text-sm leading-6 text-zinc-300 mb-4">{tailscaleStep.summary}</p>
+          <CommandStep
+            commands={tailscaleStep.commands}
+            description="Install Tailscale on Ubuntu to create a secure mesh network."
+            stepNumber={6}
+            onExplain={setActiveCommand}
+          />
+          <div class="mt-6 flex justify-start">
+            <button
+              type="button"
+              on:click={() => (trackStep = 5)}
               class="px-4 py-2 text-zinc-400 hover:text-zinc-200 transition text-sm"
             >
               Back

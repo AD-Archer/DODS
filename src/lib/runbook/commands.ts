@@ -18,6 +18,13 @@ export const setupStep: RunbookStep = {
     "Build your workspace first, then map input/output UUIDs into ~/dods-device-map.txt so you never copy in the wrong direction.",
   commands: [
     {
+      id: "setup-dependencies",
+      command:
+        "sudo apt update && sudo apt install -y rsync coreutils util-linux nano",
+      explain:
+        "Ensures the fundamental tools necessary for the DODS pipeline are available (some may already be installed by default).",
+    },
+    {
       id: "setup-workspace",
       command: "mkdir -p ~/dods/{incoming,library,export,logs}",
       explain:
@@ -67,6 +74,13 @@ export const setupStepNoMedia: RunbookStep = {
     "No hardware mapping required. Prepare a download workspace and a tiny profile file so students can switch between MP4 and MP3 flows quickly.",
   commands: [
     {
+      id: "none-setup-dependencies",
+      command:
+        "sudo apt update && sudo apt install -y yt-dlp ffmpeg python3 nano coreutils",
+      explain:
+        "Installs the core downloader tools needed to run yt-dlp and process media.",
+    },
+    {
       id: "none-setup-folders",
       command:
         "mkdir -p ~/dods/downloads/{video,audio} ~/dods/{library,export,logs}",
@@ -115,6 +129,11 @@ export const ingestSteps: Record<InputKind, RunbookStep> = {
       "Mount the source drive and copy into ~/dods/incoming before normalization.",
     commands: [
       {
+        id: "drive-dependencies",
+        command: "sudo apt update && sudo apt install -y rsync",
+        explain: "Ensure rsync is available to safely copy files.",
+      },
+      {
         id: "drive-mount-dir",
         command: "sudo mkdir -p /mnt/source-media",
         explain:
@@ -146,6 +165,12 @@ export const ingestSteps: Record<InputKind, RunbookStep> = {
       "Rip from optical media into ~/dods/incoming/dvd and verify output files.",
     commands: [
       {
+        id: "dvd-dependencies",
+        command: "sudo snap install makemkv || echo 'makemkv snap install'",
+        explain:
+          "Ensure makemkv is available for ripping DVDs (often installed via snap).",
+      },
+      {
         id: "dvd-folder",
         command: "mkdir -p ~/dods/incoming/dvd ~/dods/library/movies",
         explain: "Prepares incoming and library folders used by the DVD path.",
@@ -176,6 +201,11 @@ export const ingestSteps: Record<InputKind, RunbookStep> = {
     summary:
       "Rip tracks with abcde, then stage cleaned audio into ~/dods/library/music.",
     commands: [
+      {
+        id: "cd-dependencies",
+        command: "sudo apt update && sudo apt install -y abcde flac rsync",
+        explain: "Install the CD ripper natively and the FLAC encoder.",
+      },
       {
         id: "cd-folder",
         command: "mkdir -p ~/dods/incoming/music ~/dods/library/music",
@@ -210,6 +240,12 @@ export const ingestSteps: Record<InputKind, RunbookStep> = {
       "Rip Blu-ray titles and verify them before placing files in the library.",
     commands: [
       {
+        id: "bluray-dependencies",
+        command: "sudo snap install makemkv ffmpeg || echo 'ensure installed'",
+        explain:
+          "Ensure makemkv is available for ripping and ffmpeg for ffprobe.",
+      },
+      {
         id: "bluray-folder",
         command: "mkdir -p ~/dods/incoming/bluray ~/dods/library/movies",
         explain:
@@ -241,6 +277,13 @@ export const ingestSteps: Record<InputKind, RunbookStep> = {
     summary:
       "Teach both single-video and playlist workflows using your yt-dlp config for cleaner commands.",
     commands: [
+      {
+        id: "none-dependencies",
+        command:
+          "sudo apt update && sudo apt install -y yt-dlp ffmpeg python3 rsync",
+        explain:
+          "Ensures the video tools and rsync are explicitly installed before starting.",
+      },
       {
         id: "none-show-formats",
         command: 'yt-dlp -F "https://example.com/watch?v=..."',
@@ -578,6 +621,183 @@ systemctl --user start dods-rss-daily.service`,
       command: String.raw`systemctl --user status dods-rss-daily.timer dods-rss-output.timer --no-pager
 tail -n 60 ~/dods/logs/rss-download.log`,
       explain: "Shows timer status and recent RSS download logs.",
+    },
+  ],
+};
+
+export const jellyfinSteps: Record<InputKind, RunbookStep> = {
+  drive: {
+    title: "Step 5: Media Server (Jellyfin)",
+    summary:
+      "Install Docker and run Jellyfin to serve your entire media library over the network.",
+    commands: [], // Will fill dynamically below to avoid massive duplication
+  },
+  dvd: {
+    title: "Step 5: Media Server (Jellyfin)",
+    summary:
+      "Install Docker and run Jellyfin to serve your ripped movies and TV shows over the network.",
+    commands: [],
+  },
+  cd: {
+    title: "Step 5: Media Server (Jellyfin)",
+    summary:
+      "Install Docker and run Jellyfin to serve your ripped music over the network.",
+    commands: [],
+  },
+  bluray: {
+    title: "Step 5: Media Server (Jellyfin)",
+    summary:
+      "Install Docker and run Jellyfin to serve your Blu-ray movies over the network.",
+    commands: [],
+  },
+  none: {
+    title: "Step 5: Media Server (Jellyfin)",
+    summary:
+      "Install Docker and run Jellyfin to serve both your yt-dlp video and audio over the network.",
+    commands: [],
+  },
+};
+
+const dockerInstallCommands: RunbookCommand[] = [
+  {
+    id: "jellyfin-docker-key",
+    command: String.raw`sudo apt update
+sudo apt install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc`,
+    explain: "Installs certificates and adds Docker's official GPG key.",
+  },
+  {
+    id: "jellyfin-docker-repo",
+    command: String.raw`sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "\${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt update`,
+    explain: "Adds the Docker repository to your package manager sources.",
+  },
+  {
+    id: "jellyfin-docker-install",
+    command:
+      "sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin",
+    explain: "Installs Docker Engine and Docker Compose.",
+  },
+  {
+    id: "jellyfin-mkdir",
+    command: "mkdir -p ~/dods/jellyfin",
+    explain: "Creates a dedicated folder to house your Jellyfin configuration.",
+  },
+];
+
+function buildComposeCommand(volumes: string[]): RunbookCommand {
+  const volumesYaml = volumes.map((v) => `      - ${v}`).join("\n");
+  return {
+    id: "jellyfin-compose-create",
+    command: String.raw`cat <<'EOF' > ~/dods/jellyfin/docker-compose.yml
+services:
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    volumes:
+      - ~/dods/jellyfin/config:/config
+${volumesYaml}
+    ports:
+      - 8096:8096
+      - 8920:8920
+      - 7359:7359/udp
+      - 1900:1900/udp
+    restart: unless-stopped
+EOF`,
+    explain:
+      "Generates docker-compose.yml mapping Jellyfin precisely to your DODS library paths.",
+  };
+}
+
+const composeUpCommand: RunbookCommand = {
+  id: "jellyfin-compose-up",
+  command: "cd ~/dods/jellyfin && sudo docker compose up -d",
+  explain:
+    "Downloads and starts Jellyfin in the background. Visit http://YOUR_IP:8096 to finish setup.",
+};
+
+jellyfinSteps.drive.commands = [
+  ...dockerInstallCommands,
+  buildComposeCommand([
+    "~/dods/library/movies:/data/movies",
+    "~/dods/library/tvshows:/data/tvshows",
+    "~/dods/library/music:/data/music",
+  ]),
+  composeUpCommand,
+];
+
+jellyfinSteps.dvd.commands = [
+  ...dockerInstallCommands,
+  buildComposeCommand([
+    "~/dods/library/movies:/data/movies",
+    "~/dods/library/tvshows:/data/tvshows",
+  ]),
+  composeUpCommand,
+];
+
+jellyfinSteps.bluray.commands = [
+  ...dockerInstallCommands,
+  buildComposeCommand(["~/dods/library/movies:/data/movies"]),
+  composeUpCommand,
+];
+
+jellyfinSteps.cd.commands = [
+  ...dockerInstallCommands,
+  buildComposeCommand(["~/dods/library/music:/data/music"]),
+  composeUpCommand,
+];
+
+jellyfinSteps.none.commands = [
+  ...dockerInstallCommands,
+  buildComposeCommand([
+    "~/dods/downloads/video:/data/video",
+    "~/dods/downloads/audio:/data/audio",
+  ]),
+  composeUpCommand,
+];
+
+export const tailscaleStep: RunbookStep = {
+  title: "Step 6: Remote Access (Tailscale)",
+  summary:
+    "Install a secure, zero-config VPN mesh so you can watch your Jellyfin media securely from your phone or laptop anywhere in the world.",
+  commands: [
+    {
+      id: "tailscale-install",
+      command: "curl -fsSL https://tailscale.com/install.sh | sh",
+      explain:
+        "Downloads and runs the official Tailscale installer for Ubuntu/Linux.",
+    },
+    {
+      id: "tailscale-up",
+      command: "sudo tailscale up",
+      explain:
+        "Authenticates this machine to your Tailscale network. Click the link it provides to log in.",
+    },
+    {
+      id: "tailscale-ip",
+      command: "tailscale ip -4",
+      explain:
+        "Shows your server's new Tailscale IP. In Jellyfin, this is the IP address you will connect to on port 8096 (e.g., http://100.x.y.z:8096).",
+    },
+    {
+      id: "tailscale-download",
+      command:
+        "# Now go to https://tailscale.com/download to download on your own device.",
+      explain:
+        "Install the Tailscale app on your phone, laptop, or whatever device you wish to watch on. Log in with the same account, and use the IP from above to connect to your Jellyfin server remotely.",
     },
   ],
 };
